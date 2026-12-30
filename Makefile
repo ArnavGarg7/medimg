@@ -1,12 +1,12 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: install test fundamentals data baseline gui infer evaluate robustness gradcam clean
+.PHONY: install test fundamentals data baseline gui infer evaluate robustness gradcam results clean
 
-install:        ## pip install -e . with all optional dependencies
+install:        ## pip install -e . with all dependencies
 	$(PY) -m pip install -e ".[all]"
 
-test:           ## unit tests (47 tests covering NumPy fundamentals, vision models, pipeline, UI)
+test:           ## unit tests
 	$(PY) -m pytest -v
 
 fundamentals:   ## steps 3-6: all demos + ablations -> out/figures, out/fundamentals_results.json
@@ -33,5 +33,8 @@ robustness:     ## run clinical robustness stress-testing suite
 gradcam:        ## run Grad-CAM visual interpretability & error audit
 	$(PY) -m medimg gradcam
 
-clean:
-	rm -rf out data runs/temp build *.egg-info .pytest_cache
+results:        ## regenerate docs/RESULTS.md and the README table from results/*.json
+	$(PY) scripts/render_results.py
+
+clean:          ## remove generated output only; never touches data/ or runs/
+	rm -rf out build src/*.egg-info .pytest_cache

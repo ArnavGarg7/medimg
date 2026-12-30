@@ -1,0 +1,30 @@
+{
+  "n": 2600,
+  "exact_dup_links": 0,
+  "near_dup_links": 5,
+  "n_groups": 2020,
+  "per_split": {
+    "test": {
+      "n": 390,
+      "pos": 167,
+      "pos_rate": 0.428
+    },
+    "train": {
+      "n": 1820,
+      "pos": 779,
+      "pos_rate": 0.428
+    },
+    "val": {
+      "n": 390,
+      "pos": 167,
+      "pos_rate": 0.428
+    }
+  },
+  "seed": 42,
+  "ratios": [
+    0.7,
+    0.15,
+    0.15
+  ],
+  "leakage_audit": "passed"
+}

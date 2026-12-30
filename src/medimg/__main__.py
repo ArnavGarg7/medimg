@@ -8,25 +8,24 @@ def run_module(name, *args):
     finally: sys.argv = old
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="medimg", description="Medical imaging triage workstation")
+    ap = argparse.ArgumentParser(prog="medimg", description="Skin lesion triage research prototype")
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fundamentals", help="steps 3-6 demos (NumPy)"); f.add_argument("demo", choices=["tensor", "svd", "neurons", "optimizers", "ablation", "learning", "all"]); f.add_argument("--out", default="out")
     d = sub.add_parser("data", help="synthetic data + dedup + leakage-safe split"); d.add_argument("--root", default="data/synth"); d.add_argument("--n", type=int, default=300)
     
-    # Task D CLI Entry points
     inf = sub.add_parser("infer", help="Run multi-task inference pipeline on a single image")
     inf.add_argument("--image", required=True, help="Input image path")
     inf.add_argument("--out", default="runs/infer_out", help="Output directory")
     inf.add_argument("--threshold", type=float, default=0.518, help="Triage operating threshold")
     inf.add_argument("--size", type=int, default=128, help="Inference resolution")
 
-    ev = sub.add_parser("evaluate", help="Run comprehensive clinical evaluation package")
+    ev = sub.add_parser("evaluate", help="Score the held-out test split")
     
-    rob = sub.add_parser("robustness", help="Run clinical robustness stress tests")
+    rob = sub.add_parser("robustness", help="Run robustness stress tests")
     
     gc = sub.add_parser("gradcam", help="Run Grad-CAM interpretability and error analysis")
     
-    gui = sub.add_parser("gui", help="Launch interactive Gradio triage workstation web UI")
+    gui = sub.add_parser("gui", help="Launch the interim local demo")
     gui.add_argument("--port", type=int, default=7860, help="Server port")
 
     a, rest = ap.parse_known_args(argv)

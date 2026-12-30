@@ -2,8 +2,8 @@
 python -m medimg infer --image <path> --out <dir>
 
 Produces:
-1. Triage decision (HIGH/LOW PRIORITY) at validation-selected threshold (Sens >= 95%).
-2. Melanoma risk score (calibrated probability).
+1. Triage decision (HIGH/LOW PRIORITY) at a threshold chosen on the validation split (target sensitivity 95%).
+2. Melanoma score (raw sigmoid output, not a calibrated probability).
 3. Lesion segmentation mask & contour overlay.
 4. Bounding box detections with confidence scores.
 5. Factual decision-support summary text.
@@ -14,29 +14,17 @@ import numpy as np, torch
 from PIL import Image, ImageDraw, ImageFont
 
 from .common import device, seed_all, save_json
-from .models import classifier, ResNetUNet, retinanet
+from .models import classifier, ResNetUNet, retinanet, load_weights
 
-# Default operating threshold selected on validation set to achieve Sensitivity >= 95%
+# Highest threshold with sensitivity >= 95% on the validation split. Held-out test sensitivity is 94.6%.
 DEFAULT_THRESHOLD = 0.518
 
 def load_models(dev=None):
     if dev is None:
         dev = device()
-    cls_net = classifier("resnet18", pretrained=True).to(dev)
-    if os.path.exists("runs/checkpoints/cls_resnet18.pt"):
-        cls_net.load_state_dict(torch.load("runs/checkpoints/cls_resnet18.pt", map_location=dev, weights_only=True))
-
-    seg_net = ResNetUNet(pretrained=True).to(dev)
-    if os.path.exists("runs/checkpoints/seg_resnetunet.pt"):
-        seg_net.load_state_dict(torch.load("runs/checkpoints/seg_resnetunet.pt", map_location=dev, weights_only=True))
-
-    det_net = retinanet(num_classes=2, pretrained_backbone=True).to(dev)
-    if os.path.exists("runs/checkpoints/det_retinanet.pt"):
-        det_net.load_state_dict(torch.load("runs/checkpoints/det_retinanet.pt", map_location=dev, weights_only=True))
-
-    cls_net.eval()
-    seg_net.eval()
-    det_net.eval()
+    cls_net = load_weights(classifier("resnet18"), "cls_resnet18.pt", dev)
+    seg_net = load_weights(ResNetUNet(pretrained=False), "seg_resnetunet.pt", dev)
+    det_net = load_weights(retinanet(num_classes=2), "det_retinanet.pt", dev)
     return {"cls": cls_net, "seg": seg_net, "det": det_net, "device": dev}
 
 def run_inference(image_path, out_dir=None, models=None, threshold=DEFAULT_THRESHOLD, size=128):
@@ -102,24 +90,24 @@ def run_inference(image_path, out_dir=None, models=None, threshold=DEFAULT_THRES
     # Top status banner
     banner_color = (180, 20, 20) if priority == "HIGH PRIORITY" else (20, 140, 20)
     draw.rectangle([0, 0, size, 16], fill=banner_color)
-    draw.text((3, 2), f"{priority} | Risk: {risk_score*100:.1f}%", fill=(255, 255, 255))
+    draw.text((3, 2), f"{priority} | {risk_score:.2f}", fill=(255, 255, 255))
     
     t_post = (time.perf_counter() - t_post0) * 1e3
     total_ms = (time.perf_counter() - t_start) * 1e3
 
     # Structured clinical summary
     summary_text = (
-        "CLINICAL TRIAGE & LESION ANALYSIS REPORT\n"
+        "LESION TRIAGE REPORT (RESEARCH PROTOTYPE)\n"
         "=========================================\n"
-        "DISCLAIMER: This analysis is an AI decision-support aid and DOES NOT diagnose.\n"
-        "All recommendations must be evaluated and confirmed by a qualified clinician.\n\n"
+        "DISCLAIMER: Research prototype. Not a medical device and not a diagnosis.\n"
+        "Scores melanoma only: other skin cancers can be marked LOW PRIORITY.\n\n"
         f"Triage Decision:  {priority}\n"
-        f"Melanoma Risk:    {risk_score * 100:.2f}%\n"
-        f"Operating Point:  Threshold {threshold:.3f} (Val-calibrated target Sensitivity >= 95%)\n"
+        f"Melanoma score:   {risk_score:.3f} (uncalibrated)\n"
+        f"Operating Point:  Threshold {threshold:.3f} (chosen on validation data, target sensitivity 95%)\n"
         f"Lesion Footprint: {lesion_area_pct:.2f}% of field of view ({mask_binary.sum()} px)\n"
-        f"Suspicious Foci:  {len(det_boxes)} detected bounding box(es)\n"
+        f"Lesion boxes:     {len(det_boxes)}\n"
         f"Total Latency:    {total_ms:.1f} ms (Pre: {t_pre:.1f}ms, Inf: {t_inf:.1f}ms, Post: {t_post:.1f}ms)\n\n"
-        f"Clinical Pathway: {'Fast-track urgent dermatologist consultation and dermatoscopy review.' if priority == 'HIGH PRIORITY' else 'Routine clinical follow-up; monitor for changes.'}"
+        f"Queue advice:     {'Review first.' if priority == 'HIGH PRIORITY' else 'Not flagged for melanoma. This does not mean the lesion is benign.'}"
     )
 
     result = {

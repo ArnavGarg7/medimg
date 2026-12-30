@@ -1,9 +1,6 @@
-"""Smoke and integration tests for Task D inference, evaluation, and interpretability pipelines."""
-import os, pytest, numpy as np, torch
+"""Smoke and integration tests for inference, evaluation, and interpretability pipelines."""
+import os, numpy as np, torch
 from PIL import Image
-
-pytestmark = pytest.mark.skipif(not torch.cuda.is_available() and not os.environ.get("RUN_SLOW_TESTS"),
-                                reason="Skipped in fast test mode without GPU or slow flag")
 
 def test_calibration_curve():
     from medimg.evaluate import compute_calibration_curve
@@ -34,7 +31,10 @@ def test_infer_pipeline_runs(tmp_path):
     test_img.save(img_path)
     out_dir = os.path.join(tmp_path, "out")
 
-    res, overlay = run_inference(img_path, out_dir=out_dir, threshold=0.518, size=128)
+    from medimg.models import ResNetUNet, classifier, retinanet
+    nets = {"cls": classifier("resnet18").eval(), "seg": ResNetUNet(pretrained=False).eval(),
+            "det": retinanet(2).eval(), "device": torch.device("cpu")}     # untrained: checks plumbing only
+    res, overlay = run_inference(img_path, out_dir=out_dir, models=nets, threshold=0.518, size=128)
     assert res["priority"] in ("HIGH PRIORITY", "LOW PRIORITY")
     assert 0.0 <= res["risk_score"] <= 1.0
     assert res["threshold"] == 0.518

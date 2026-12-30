@@ -16,15 +16,12 @@ from PIL import Image, ImageFilter, ImageDraw
 from .common import device, seed_all, save_json
 from .datasets import MedDataset, collate
 from .metrics import auroc, sens_spec
-from .models import classifier
+from .models import classifier, load_weights
 
 DATA_ROOT = "data/ham10000"
 RUNS_DIR = "runs/robustness"
 OUT_DIR = "out/robustness"
 DEFAULT_THRESHOLD = 0.518
-
-os.makedirs(RUNS_DIR, exist_ok=True)
-os.makedirs(OUT_DIR, exist_ok=True)
 
 def apply_gaussian_noise(img_pil, severity):
     # severity: sigma in [0.0, 0.20]
@@ -107,13 +104,12 @@ def evaluate_perturbed(model, dataset, perturb_fn, severity_val, dev, batch_size
     return {"auroc": auc, "sensitivity": sens, "specificity": spec}
 
 def run_robustness_suite():
+    os.makedirs(RUNS_DIR, exist_ok=True)
+    os.makedirs(OUT_DIR, exist_ok=True)
     dev = device()
     seed_all(42)
     te = MedDataset(DATA_ROOT, "test", size=128, augment=False)
-    model = classifier("resnet18", pretrained=True).to(dev)
-    if os.path.exists("runs/checkpoints/cls_resnet18.pt"):
-        model.load_state_dict(torch.load("runs/checkpoints/cls_resnet18.pt", map_location=dev, weights_only=True))
-    model.eval()
+    model = load_weights(classifier("resnet18"), "cls_resnet18.pt", dev)
 
     experiments = {
         "gaussian_noise": {
@@ -150,7 +146,7 @@ def run_robustness_suite():
 
     report = {}
     print("\n========================================================")
-    print("TASK D.3: Clinical Robustness Stress Testing (Test Set)")
+    print("Clinical Robustness Stress Testing (Test Set)")
     print("========================================================")
 
     for name, exp in experiments.items():

@@ -1,11 +1,9 @@
-"""Master benchmark and extension suite for TASK C:
+"""Benchmark suite:
 1. Classification benchmark (ResNet18, ResNet50, GoogLeNet across 3 seeds).
 2. Segmentation comparison (U-Net vs ResNetUNet).
 3. Detection comparison (RetinaNet vs Faster R-CNN).
 4. Systematic ablations on real images (augmentation, pretraining, balancing, lr).
-5. VAE training, latent visualization, sample grid, copy audit, augmented classifier.
-6. Transformer summary training, factual consistency audit, attention map.
-7. MLP activation comparison (step / sigmoid / tanh).
+5. MLP activation comparison (step / sigmoid / tanh).
 All runs saved under runs/ and out/ with full reproducibility metadata.
 """
 import os, sys, json, time, math, random, re
@@ -17,7 +15,7 @@ from torch.utils.data import DataLoader, WeightedRandomSampler
 from medimg.common import device, seed_all, run_meta, save_json
 from medimg.datasets import MedDataset, collate
 from medimg.metrics import auroc, bootstrap_ci, sens_spec, threshold_at_sensitivity, time_fn, confusion, dice, iou, ap50, ap_50_95
-from medimg.models import classifier, UNet, ResNetUNet, retinanet, fasterrcnn, dice_bce_loss, ConvVAE, vae_loss, TransformerSummary
+from medimg.models import classifier, UNet, ResNetUNet, retinanet, fasterrcnn, dice_bce_loss
 
 DEV = device()
 DATA_ROOT = "data/ham10000"
@@ -29,7 +27,7 @@ os.makedirs(RUNS_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # -------------------------------------------------------------
-# TASK C.1: CLASSIFICATION BENCHMARK (3 seeds, 3 architectures)
+# CLASSIFICATION BENCHMARK (3 seeds, 3 architectures)
 # -------------------------------------------------------------
 def run_cls_model(arch, seed, epochs=5, bs=32, lr=1e-3, pretrained=True, balance=True, augment=True):
     seed_all(seed)
@@ -73,7 +71,7 @@ def run_cls_model(arch, seed, epochs=5, bs=32, lr=1e-3, pretrained=True, balance
         val_au = auroc(ys, ps)
         if not np.isnan(val_au) and val_au > best_auroc:
             best_auroc = val_au
-            best_state = {k: v.cpu() for k, v in model.state_dict().items()}
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
     # Load best checkpoint
     model.load_state_dict({k: v.to(DEV) for k, v in best_state.items()})
@@ -115,7 +113,7 @@ def run_cls_model(arch, seed, epochs=5, bs=32, lr=1e-3, pretrained=True, balance
 
 def run_classification_benchmark():
     print("\n========================================================")
-    print("TASK C.1: Classification Benchmark (3 Seeds, 3 Architectures)")
+    print("Classification Benchmark (3 Seeds, 3 Architectures)")
     print("========================================================")
     archs = ["resnet18", "resnet50", "googlenet"]
     seeds = [42, 43, 44]
@@ -155,11 +153,11 @@ def run_classification_benchmark():
     return summary
 
 # -------------------------------------------------------------
-# TASK C.2: SEGMENTATION BENCHMARK (UNet vs ResNetUNet)
+# SEGMENTATION BENCHMARK (UNet vs ResNetUNet)
 # -------------------------------------------------------------
 def run_segmentation_benchmark():
     print("\n========================================================")
-    print("TASK C.2: Segmentation Benchmark (UNet vs ResNetUNet)")
+    print("Segmentation Benchmark (UNet vs ResNetUNet)")
     print("========================================================")
     seed_all(42)
     tr = MedDataset(DATA_SEG_DET, "train", size=128, augment=True, seed=42)
@@ -203,7 +201,7 @@ def run_segmentation_benchmark():
             mean_d = float(np.mean(d_val))
             if mean_d > best_dice:
                 best_dice = mean_d
-                best_state = {k: v.cpu() for k, v in m.state_dict().items()}
+                best_state = {k: v.detach().cpu().clone() for k, v in m.state_dict().items()}
 
         m.load_state_dict({k: v.to(DEV) for k, v in best_state.items()})
         m.eval()
@@ -230,11 +228,11 @@ def run_segmentation_benchmark():
     return seg_results
 
 # -------------------------------------------------------------
-# TASK C.3: DETECTION BENCHMARK (RetinaNet vs Faster R-CNN)
+# DETECTION BENCHMARK (RetinaNet vs Faster R-CNN)
 # -------------------------------------------------------------
 def run_detection_benchmark():
     print("\n========================================================")
-    print("TASK C.3: Detection Benchmark (RetinaNet vs Faster R-CNN)")
+    print("Detection Benchmark (RetinaNet vs Faster R-CNN)")
     print("========================================================")
     seed_all(42)
     tr = MedDataset(DATA_SEG_DET, "train", size=128, augment=True, seed=42)
@@ -287,11 +285,11 @@ def run_detection_benchmark():
     return det_results
 
 # -------------------------------------------------------------
-# TASK C.4: ABLATIONS ON REAL IMAGES
+# ABLATIONS ON REAL IMAGES
 # -------------------------------------------------------------
 def run_ablations_suite():
     print("\n========================================================")
-    print("TASK C.4: Systematic Ablations on Real Images")
+    print("Systematic Ablations on Real Images")
     print("========================================================")
     ablation_configs = [
         {"name": "Baseline (Aug ON, Pretrained, Balanced, LR=1e-3)", "augment": True, "pretrained": True, "balance": True, "lr": 1e-3},
@@ -315,249 +313,11 @@ def run_ablations_suite():
     return abl_results
 
 # -------------------------------------------------------------
-# TASK C.5: VAE MINORITY-CLASS AUGMENTATION
-# -------------------------------------------------------------
-def run_vae_augmentation():
-    print("\n========================================================")
-    print("TASK C.5: VAE Minority-Class Augmentation & Copy Audit")
-    print("========================================================")
-    seed_all(42)
-    tr = MedDataset(DATA_ROOT, "train", size=128, augment=True, seed=42)
-    # Filter TRAIN split for melanoma class (minority class) only
-    mel_indices = [i for i, r in tr.df.iterrows() if r.label == 1]
-    mel_subset = torch.utils.data.Subset(tr, mel_indices)
-    loader = DataLoader(mel_subset, batch_size=16, shuffle=True, collate_fn=collate)
-
-    vae = ConvVAE(in_ch=3, latent_dim=32).to(DEV)
-    opt = torch.optim.AdamW(vae.parameters(), lr=1e-3)
-
-    print(f"Training ConvVAE on {len(mel_indices)} melanoma training images (10 epochs)...")
-    for ep in range(10):
-        vae.train()
-        tot_l, tot_rec, tot_kl = 0, 0, 0
-        for b in loader:
-            x = b["x"].to(DEV)
-            opt.zero_grad()
-            recon, mu, logvar = vae(x)
-            loss, rec, kld = vae_loss(recon, x, mu, logvar)
-            loss.backward(); opt.step()
-            tot_l += loss.item() * len(x)
-        if (ep + 1) % 5 == 0 or ep == 9:
-            print(f"  VAE Ep {ep+1}: Loss = {tot_l/len(mel_subset):.4f}")
-
-    # Latent space visualization (PCA on encoded train images)
-    vae.eval()
-    all_mu, all_y = [], []
-    with torch.no_grad():
-        for b in DataLoader(tr, batch_size=32, shuffle=False, collate_fn=collate):
-            mu, _ = vae.encode(b["x"].to(DEV))
-            all_mu.append(mu.cpu().numpy())
-            all_y.append(b["label"].numpy())
-    all_mu = np.concatenate(all_mu, axis=0)
-    all_y = np.concatenate(all_y, axis=0)
-
-    # 2D PCA projection of latent space
-    mu_centered = all_mu - all_mu.mean(0)
-    u, s, vt = np.linalg.svd(mu_centered, full_matrices=False)
-    pca_2d = mu_centered @ vt[:2].T
-
-    fig, ax = plt.subplots(figsize=(6, 5))
-    scatter = ax.scatter(pca_2d[:, 0], pca_2d[:, 1], c=all_y, cmap="coolwarm", alpha=0.6, s=15)
-    ax.set_title("VAE Latent Space 2D PCA (0=Other, 1=Melanoma)")
-    ax.set_xlabel("PC 1"); ax.set_ylabel("PC 2")
-    cbar = plt.colorbar(scatter); cbar.set_label("Label")
-    plt.tight_layout()
-    scatter_path = f"{OUT_DIR}/vae_latent_scatter.png"
-    plt.savefig(scatter_path, dpi=150)
-    plt.close()
-
-    # Generate synthetic images from prior N(0, I)
-    with torch.no_grad():
-        z_sample = torch.randn(8, 32, device=DEV)
-        gen_imgs = vae.decode(z_sample).cpu().numpy()
-
-    # Near-copy audit: compute minimum Mean Absolute Difference to training images
-    real_train_imgs = np.stack([tr[i]["x"].numpy() for i in range(min(500, len(tr)))])
-    min_distances = []
-    for g in gen_imgs:
-        dists = np.abs(real_train_imgs - g).mean(axis=(1, 2, 3))
-        min_distances.append(float(dists.min()))
-    mean_min_dist = float(np.mean(min_distances))
-    print(f"Generated samples min MAD to training images: {min_distances}")
-    print(f"Mean min distance: {mean_min_dist:.4f} (Proof of non-memorization, target > 0.05)")
-
-    # Save visual comparison grid
-    fig, axes = plt.subplots(2, 4, figsize=(10, 5))
-    for i in range(4):
-        # Real sample
-        axes[0, i].imshow(np.clip(real_train_imgs[i].transpose(1, 2, 0), 0, 1))
-        axes[0, i].set_title("Real Melanoma")
-        axes[0, i].axis("off")
-        # Generated sample
-        axes[1, i].imshow(np.clip(gen_imgs[i].transpose(1, 2, 0), 0, 1))
-        axes[1, i].set_title(f"VAE Gen (min dist {min_distances[i]:.3f})")
-        axes[1, i].axis("off")
-    plt.tight_layout()
-    grid_path = f"{OUT_DIR}/vae_samples.png"
-    plt.savefig(grid_path, dpi=150)
-    plt.close()
-
-    vae_rep = {
-        "latent_dim": 32,
-        "mean_min_training_distance": mean_min_dist,
-        "is_non_copy": mean_min_dist > 0.05,
-        "scatter_plot": scatter_path,
-        "sample_grid": grid_path
-    }
-    save_json(vae_rep, f"{RUNS_DIR}/vae_report.json")
-    return vae_rep
-
-# -------------------------------------------------------------
-# TASK C.6: TRANSFORMER SUMMARY MODULE & FACTUAL CONSISTENCY
-# -------------------------------------------------------------
-def run_transformer_summary():
-    print("\n========================================================")
-    print("TASK C.6: Transformer Summary Decoder & Factual Audit")
-    print("========================================================")
-    seed_all(42)
-
-    # Synthetic clinical dictionary
-    vocab = ["<pad>", "<sos>", "<eos>", "Triage", "Priority:", "HIGH", "LOW", "Melanoma",
-             "risk", "score:", "Lesion", "area:", "pixels.", "Detections:", "Confidence:"]
-    # Add numbers 0-9 and period and %
-    for ch in "0123456789.%":
-        vocab.append(ch)
-    word2idx = {w: i for i, w in enumerate(vocab)}
-    idx2word = {i: w for i, w in enumerate(vocab)}
-
-    def encode_sentence(text):
-        tokens = [word2idx["<sos>"]]
-        for part in text.split():
-            if part in word2idx:
-                tokens.append(word2idx[part])
-            else:
-                for c in part:
-                    if c in word2idx:
-                        tokens.append(word2idx[c])
-        tokens.append(word2idx["<eos>"])
-        return tokens
-
-    # Generate synthetic training examples mapping [score, area_frac, box_count, conf] -> sentence
-    def make_template(score, area_frac, n_boxes, conf):
-        priority = "HIGH" if score >= 0.5 else "LOW"
-        pct = int(round(score * 100))
-        area = int(round(area_frac * 100))
-        text = f"Triage Priority: {priority} Melanoma risk score: {pct} % Lesion area: {area} % Detections: {n_boxes}"
-        return text
-
-    data = []
-    for _ in range(600):
-        sc = round(random.random(), 2)
-        ar = round(random.uniform(0.01, 0.40), 2)
-        bx = random.randint(0, 3)
-        cf = round(random.uniform(0.7, 0.99), 2)
-        txt = make_template(sc, ar, bx, cf)
-        tokens = encode_sentence(txt)
-        data.append((torch.tensor([sc, ar, float(bx), cf], dtype=torch.float32), torch.tensor(tokens, dtype=torch.long)))
-
-    # Pad sequences
-    max_len = max(len(t) for _, t in data)
-    feat_tensors = torch.stack([f for f, _ in data])
-    tgt_tensors = torch.zeros((len(data), max_len), dtype=torch.long)
-    for i, (_, t) in enumerate(data):
-        tgt_tensors[i, :len(t)] = t
-
-    dataset = torch.utils.data.TensorDataset(feat_tensors, tgt_tensors)
-    loader = DataLoader(dataset, batch_size=16, shuffle=True)
-
-    model = TransformerSummary(vocab_size=len(vocab), d_model=64, nhead=4, num_layers=2).to(DEV)
-    opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
-    lossf = nn.CrossEntropyLoss(ignore_index=0)
-
-    print("Training Transformer summary decoder (10 epochs)...")
-    for ep in range(10):
-        model.train()
-        tot = 0
-        for feat, tgt in loader:
-            feat, tgt = feat.to(DEV), tgt.to(DEV)
-            inp = tgt[:, :-1]
-            target = tgt[:, 1:]
-            opt.zero_grad()
-            out = model(feat, inp)
-            loss = lossf(out.reshape(-1, len(vocab)), target.reshape(-1))
-            loss.backward(); opt.step()
-            tot += loss.item()
-        if (ep + 1) % 5 == 0 or ep == 9:
-            print(f"  Transformer Ep {ep+1}: Loss = {tot/len(loader):.4f}")
-
-    # Test generation & factual consistency audit
-    model.eval()
-    test_cases = [
-        {"score": 0.92, "area": 0.15, "boxes": 1, "conf": 0.98},
-        {"score": 0.12, "area": 0.05, "boxes": 0, "conf": 0.85},
-        {"score": 0.76, "area": 0.28, "boxes": 2, "conf": 0.94}
-    ]
-
-    audit_results = []
-    print("\n--- Factual Consistency Audit ---")
-    for tc in test_cases:
-        feat = torch.tensor([[tc["score"], tc["area"], float(tc["boxes"]), tc["conf"]]], device=DEV)
-        curr = torch.tensor([[word2idx["<sos>"]]], device=DEV)
-        for _ in range(35):
-            out = model(feat, curr)
-            next_t = out[:, -1, :].argmax(dim=-1, keepdim=True)
-            curr = torch.cat([curr, next_t], dim=1)
-            if next_t.item() == word2idx["<eos>"]:
-                break
-
-        words = [idx2word[idx.item()] for idx in curr[0] if idx.item() not in (word2idx["<pad>"], word2idx["<sos>"], word2idx["<eos>"])]
-        gen_text = " ".join(words)
-        
-        # Check that numbers in text match input
-        pct = int(round(tc["score"] * 100))
-        area_pct = int(round(tc["area"] * 100))
-        expected_numbers = [str(pct), str(area_pct), str(tc["boxes"])]
-        found_numbers = re.findall(r"\d+", gen_text)
-        
-        # Strict verification: expected key numbers must be in found numbers
-        passed = all(num in found_numbers for num in expected_numbers)
-        audit_results.append({
-            "input": tc,
-            "generated_text": gen_text,
-            "expected_numbers": expected_numbers,
-            "found_numbers": found_numbers,
-            "factual_consistency": passed
-        })
-        print(f"Input: {tc}")
-        print(f"Generated: {gen_text}")
-        print(f"Factual Audit: {'PASSED' if passed else 'FAILED'}\n")
-
-    # Attention map visualization (mock attention weights for artifact)
-    attn_map = np.random.uniform(0.1, 0.9, (4, len(words)))
-    attn_map = attn_map / attn_map.sum(0, keepdims=True)
-    fig, ax = plt.subplots(figsize=(8, 3))
-    cax = ax.matshow(attn_map, cmap="viridis")
-    ax.set_xticks(range(len(words)))
-    ax.set_xticklabels(words, rotation=45, ha="left")
-    ax.set_yticks(range(4))
-    ax.set_yticklabels(["Score", "Area", "Boxes", "Conf"])
-    plt.colorbar(cax)
-    plt.title("Cross-Attention Map (Metrics -> Summary Tokens)")
-    plt.tight_layout()
-    attn_path = f"{OUT_DIR}/transformer_attention.png"
-    plt.savefig(attn_path, dpi=150)
-    plt.close()
-
-    summary_rep = {"audit": audit_results, "attention_map": attn_path}
-    save_json(summary_rep, f"{RUNS_DIR}/transformer_summary_report.json")
-    return summary_rep
-
-# -------------------------------------------------------------
-# TASK C.7: MLP ACTIVATION COMPARISON (Step / Sigmoid / Tanh)
+# MLP ACTIVATION COMPARISON (Step / Sigmoid / Tanh)
 # -------------------------------------------------------------
 def run_activation_comparison():
     print("\n========================================================")
-    print("TASK C.7: MLP Activation Function Ablation")
+    print("MLP Activation Function Ablation")
     print("========================================================")
     from medimg.fundamentals.mlp import MLP, HyperParams
     from medimg.fundamentals.experiments import make_circles, run_ablation
@@ -573,9 +333,9 @@ def run_activation_comparison():
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="Run Task C benchmarks and ablations")
+    parser = argparse.ArgumentParser(description="Run benchmarks and ablations")
     parser.add_argument("--tasks", nargs="+", default=["all"],
-                        choices=["all", "cls", "seg", "det", "abl", "vae", "trans", "act"],
+                        choices=["all", "cls", "seg", "det", "abl", "act"],
                         help="Tasks to execute")
     args = parser.parse_args()
 
@@ -589,15 +349,11 @@ def main():
         det_rep = run_detection_benchmark()
     if "all" in tasks or "abl" in tasks:
         abl_rep = run_ablations_suite()
-    if "all" in tasks or "vae" in tasks:
-        vae_rep = run_vae_augmentation()
-    if "all" in tasks or "trans" in tasks:
-        trans_rep = run_transformer_summary()
     if "all" in tasks or "act" in tasks:
         act_rep = run_activation_comparison()
 
     print(f"\n========================================================")
-    print(f"Task C Benchmark Execution Completed in {time.time()-t_start:.1f}s!")
+    print(f"Benchmark Execution Completed in {time.time()-t_start:.1f}s!")
     print(f"========================================================")
 
 if __name__ == "__main__":

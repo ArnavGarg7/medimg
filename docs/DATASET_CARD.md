@@ -23,7 +23,7 @@
 ---
 
 ## 3. What You Need to Download Manually
-To execute Tasks B, C, and D on the real dataset, please download the following files and place them into `data/ham10000_raw/` (or provide the directory where you have stored them):
+To run on the real dataset, download the following files and place them into `data/ham10000_raw/` (or provide the directory where you have stored them):
 
 1. **Metadata**:
    - `HAM10000_metadata.csv` (Harvard Dataverse)
@@ -58,15 +58,17 @@ To execute Tasks B, C, and D on the real dataset, please download the following 
 
 ---
 
-## 5. Splitting Strategy & Leakage Prevention
-- **Group Unit**: **Lesion-level grouping (`patient_id = lesion_id`)**.
-  - A single lesion often has multiple photographs taken at different angles, magnifications, or follow-up visits.
-  - Splitting purely at the image level causes catastrophic data leakage (inflating test AUROC and Dice).
-  - All images sharing the same `lesion_id` are grouped into the same partition (`train`, `val`, or `test`) via Union-Find.
-- **Near-Duplicate Grouping**:
-  - SHA-256 exact matching + 16x16 average perceptual hash (aHash, Hamming distance) + pixel Mean Absolute Difference (MAD) confirmation ensures near-duplicate images across differing lesion identifiers are colocated into the same split.
-- **Hard Leakage Audit**:
-  - Enforced by `prepare_splits.py`: asserts that no group or lesion spans more than one split partition.
+## 5. What this project uses
+
+- **Classification:** 2,600 images: all 1,113 melanomas and 1,487 randomly sampled others. Melanoma is 43% of this subset, against 11% in the full dataset.
+- **Segmentation and detection:** 600 ISIC 2018 Task 1 images with expert masks.
+- **Resolution:** images were fetched as archive thumbnails where available, not full size.
+
+### Splitting
+
+- Images of one lesion stay in one split (`lesion_id`, stored in a column named `patient_id`). HAM10000 has no patient IDs, so different lesions from one patient could still fall in different splits.
+- Exact duplicates (SHA-256) and near-duplicates (average hash within 12 bits and mean pixel difference below 0.02) are grouped before splitting.
+- `prepare_splits.py` stops with an error if any group spans two splits.
 
 ---
 

@@ -37,7 +37,7 @@ def main():
 
     meta_csv = "data/ham10000_raw/HAM10000_metadata.csv"
     if not os.path.exists(meta_csv):
-        meta_csv = "E:/DL_PBL/archive/HAM10000_metadata.csv"
+        raise SystemExit(f"Put HAM10000_metadata.csv (Harvard Dataverse, doi:10.7910/DVN/DBW86T) at {meta_csv}")
 
     df = pd.read_csv(meta_csv)
     print(f"Total rows in metadata: {len(df)}")

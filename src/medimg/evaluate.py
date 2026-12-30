@@ -1,8 +1,8 @@
-"""Comprehensive Clinical Evaluation Package:
+"""Evaluation on the held-out test split:
 python -m medimg evaluate
 
 Computes and reports:
-1. Classification: Sensitivity, Specificity (at val-calibrated threshold t=0.518),
+1. Classification: Sensitivity, Specificity (at the validation-chosen threshold t=0.518),
    AUROC + 95% bootstrap CI (1000 iterations), Confusion matrix, ECE, Calibration curve.
 2. Segmentation: Dice, IoU.
 3. Detection: AP50, AP50:95.
@@ -19,16 +19,13 @@ from .metrics import (
     auroc, bootstrap_ci, sens_spec, confusion, dice, iou,
     ap50, ap_50_95, time_fn
 )
-from .models import classifier, ResNetUNet, retinanet, fasterrcnn
+from .models import classifier, ResNetUNet, retinanet, load_weights
 
 DATA_CLS = "data/ham10000"
 DATA_SEG_DET = "data/isic_seg_det"
 RUNS_DIR = "runs/evaluation"
 OUT_DIR = "out/evaluation"
 DEFAULT_THRESHOLD = 0.518
-
-os.makedirs(RUNS_DIR, exist_ok=True)
-os.makedirs(OUT_DIR, exist_ok=True)
 
 def compute_calibration_curve(y_true, y_prob, n_bins=10):
     bins = np.linspace(0.0, 1.0, n_bins + 1)
@@ -62,8 +59,10 @@ def compute_calibration_curve(y_true, y_prob, n_bins=10):
     }
 
 def evaluate_all():
+    os.makedirs(RUNS_DIR, exist_ok=True)
+    os.makedirs(OUT_DIR, exist_ok=True)
     print("\n========================================================")
-    print("TASK D.2: Comprehensive Clinical Evaluation Package")
+    print("Evaluation on the held-out test split")
     print("========================================================")
     seed_all(42)
     dev = device()
@@ -71,10 +70,7 @@ def evaluate_all():
     # 1. CLASSIFICATION EVALUATION
     print("\n--- 1. Classification Evaluation (ResNet18 on Test Split) ---")
     te_cls = MedDataset(DATA_CLS, "test", size=128, augment=False)
-    m_cls = classifier("resnet18", pretrained=True).to(dev)
-    if os.path.exists("runs/checkpoints/cls_resnet18.pt"):
-        m_cls.load_state_dict(torch.load("runs/checkpoints/cls_resnet18.pt", map_location=dev, weights_only=True))
-    m_cls.eval()
+    m_cls = load_weights(classifier("resnet18"), "cls_resnet18.pt", dev)
 
     probs, gts = [], []
     for b in torch.utils.data.DataLoader(te_cls, batch_size=32, shuffle=False, collate_fn=collate):
@@ -93,8 +89,7 @@ def evaluate_all():
     calib = compute_calibration_curve(gts, probs, n_bins=10)
 
     # CPU Latency & Peak Memory for Classifier
-    m_cls_cpu = classifier("resnet18", pretrained=True).to("cpu")
-    m_cls_cpu.eval()
+    m_cls_cpu = load_weights(classifier("resnet18"), "cls_resnet18.pt", "cpu")
     x1_cpu = te_cls[0]["x"][None].to("cpu")
     cls_cpu_lat = time_fn(lambda: m_cls_cpu(x1_cpu), warmup=3, runs=25)
 
@@ -142,10 +137,7 @@ def evaluate_all():
     # 2. SEGMENTATION EVALUATION
     print("\n--- 2. Segmentation Evaluation (ResNetUNet on Test Split) ---")
     te_seg = MedDataset(DATA_SEG_DET, "test", size=128, augment=False)
-    m_seg = ResNetUNet(pretrained=True).to(dev)
-    if os.path.exists("runs/checkpoints/seg_resnetunet.pt"):
-        m_seg.load_state_dict(torch.load("runs/checkpoints/seg_resnetunet.pt", map_location=dev, weights_only=True))
-    m_seg.eval()
+    m_seg = load_weights(ResNetUNet(pretrained=False), "seg_resnetunet.pt", dev)
 
     dices, ious = [], []
     for b in torch.utils.data.DataLoader(te_seg, batch_size=16, shuffle=False, collate_fn=collate):
@@ -158,10 +150,7 @@ def evaluate_all():
 
     mean_dice = float(np.mean(dices))
     mean_iou = float(np.mean(ious))
-    m_seg_cpu = ResNetUNet(pretrained=True).to("cpu")
-    if os.path.exists("runs/checkpoints/seg_resnetunet.pt"):
-        m_seg_cpu.load_state_dict(torch.load("runs/checkpoints/seg_resnetunet.pt", map_location="cpu", weights_only=True))
-    m_seg_cpu.eval()
+    m_seg_cpu = load_weights(ResNetUNet(pretrained=False), "seg_resnetunet.pt", "cpu")
     seg_cpu_lat = time_fn(lambda: m_seg_cpu(x1_cpu), warmup=3, runs=20)
 
     print(f"  Test Dice: {mean_dice:.4f}")
@@ -169,11 +158,8 @@ def evaluate_all():
     print(f"  CPU Latency (median/p95): {seg_cpu_lat[0]:.2f} ms / {seg_cpu_lat[1]:.2f} ms")
 
     # 3. DETECTION EVALUATION
-    print("\n--- 3. Detection Evaluation (RetinaNet & Faster R-CNN on Test Split) ---")
-    m_det = retinanet(2, pretrained_backbone=True).to(dev)
-    if os.path.exists("runs/checkpoints/det_retinanet.pt"):
-        m_det.load_state_dict(torch.load("runs/checkpoints/det_retinanet.pt", map_location=dev, weights_only=True))
-    m_det.eval()
+    print("\n--- 3. Detection Evaluation (RetinaNet on Test Split) ---")
+    m_det = load_weights(retinanet(2), "det_retinanet.pt", dev)
     det_preds, det_gts = [], []
     for b in torch.utils.data.DataLoader(te_seg, batch_size=8, shuffle=False, collate_fn=collate):
         with torch.no_grad():
@@ -184,8 +170,7 @@ def evaluate_all():
 
     retina_ap50 = ap50(det_preds, det_gts)
     retina_ap50_95 = ap_50_95(det_preds, det_gts)
-    m_det_cpu = retinanet(2, pretrained_backbone=True).to("cpu")
-    m_det_cpu.eval()
+    m_det_cpu = load_weights(retinanet(2), "det_retinanet.pt", "cpu")
     det_cpu_lat = time_fn(lambda: m_det_cpu(list(x1_cpu)), warmup=2, runs=10)
 
     print(f"  RetinaNet Test AP50:     {retina_ap50:.4f}")

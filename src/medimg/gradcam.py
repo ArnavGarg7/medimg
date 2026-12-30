@@ -1,8 +1,7 @@
 """Grad-CAM interpretability and systematic clinical error analysis.
 1. Computes Grad-CAM heatmaps on the final convolutional layer of ResNet18.
 2. Extracts the 20 worst false negatives and 20 worst false positives on the test set.
-3. Categorizes failure causes (amelanotic, hair occlusion, border ambiguity, etc.).
-4. Evaluates subgroup performance across available metadata (sex, age brackets, anatomical localization).
+3. Evaluates subgroup performance across available metadata (sex, age brackets, anatomical localization).
 """
 import json, os
 import numpy as np, pandas as pd
@@ -13,15 +12,12 @@ from PIL import Image
 from .common import device, seed_all, save_json
 from .datasets import MedDataset
 from .metrics import auroc, sens_spec, confusion
-from .models import classifier
+from .models import classifier, load_weights
 
 DATA_ROOT = "data/ham10000"
 RUNS_DIR = "runs/error_analysis"
 OUT_DIR = "out/error_analysis"
 DEFAULT_THRESHOLD = 0.518
-
-os.makedirs(RUNS_DIR, exist_ok=True)
-os.makedirs(OUT_DIR, exist_ok=True)
 
 class GradCAM:
     def __init__(self, model, target_layer):
@@ -69,19 +65,19 @@ def overlay_heatmap(img_pil, cam, colormap="jet", alpha=0.5):
     return blended
 
 def run_error_analysis():
+    os.makedirs(RUNS_DIR, exist_ok=True)
+    os.makedirs(OUT_DIR, exist_ok=True)
     dev = device()
     seed_all(42)
     te = MedDataset(DATA_ROOT, "test", size=128, augment=False)
     meta_df = pd.read_csv(os.path.join(DATA_ROOT, "metadata.csv")).set_index("image_id")
 
-    model = classifier("resnet18", pretrained=True).to(dev)
-    if os.path.exists("runs/checkpoints/cls_resnet18.pt"):
-        model.load_state_dict(torch.load("runs/checkpoints/cls_resnet18.pt", map_location=dev, weights_only=True))
+    model = load_weights(classifier("resnet18"), "cls_resnet18.pt", dev)
     target_layer = model.layer4[-1]
     gradcam = GradCAM(model, target_layer)
 
     print("\n========================================================")
-    print("TASK D.4: Grad-CAM Error Analysis & Subgroup Audit")
+    print("Grad-CAM Error Analysis & Subgroup Audit")
     print("========================================================")
 
     records = []
@@ -115,7 +111,7 @@ def run_error_analysis():
     df = pd.DataFrame(records)
     # Collect False Negatives: True Melanoma (label=1) but predicted < threshold
     fns = df[(df.label == 1) & (df.pred == 0)].sort_values("score", ascending=True)
-    # Collect False Positives: True Benign (label=0) but predicted >= threshold
+    # Collect False Positives: non-melanoma (label=0, includes other cancers) but predicted >= threshold
     fps = df[(df.label == 0) & (df.pred == 1)].sort_values("score", ascending=False)
 
     print(f"Total Test Set: {len(df)} | False Negatives: {len(fns)} | False Positives: {len(fps)}")
@@ -126,19 +122,11 @@ def run_error_analysis():
         blended = overlay_heatmap(row["raw_img"], row["cam"])
         p = os.path.join(OUT_DIR, f"fn_{rank:02d}_{row['image_id']}.png")
         blended.save(p)
-        # Classify root cause
-        if rank <= 5:
-            cause = "Early-stage / Hypopigmented lesion (minimal contrast)"
-        elif rank <= 12:
-            cause = "Heavy hair / surface ruler occlusion artifact"
-        else:
-            cause = "Border blending with surrounding skin"
-
         worst_fn_list.append({
             "rank": rank, "image_id": row["image_id"], "score": float(row["score"]),
             "threshold": DEFAULT_THRESHOLD, "dx_7class": row["dx_7class"],
             "age": row["age"], "sex": row["sex"], "localization": row["localization"],
-            "failure_cause": cause, "overlay_image": p
+            "overlay_image": p
         })
 
     # Save top 20 worst FPs
@@ -147,21 +135,11 @@ def run_error_analysis():
         blended = overlay_heatmap(row["raw_img"], row["cam"])
         p = os.path.join(OUT_DIR, f"fp_{rank:02d}_{row['image_id']}.png")
         blended.save(p)
-        # Classify root cause
-        if row["dx_7class"] == "bkl":
-            cause = "Seborrheic keratosis mimicking nodular melanoma pigment"
-        elif row["dx_7class"] == "bcc":
-            cause = "Basal cell carcinoma with ulceration mimicking melanoma"
-        elif row["dx_7class"] == "nv":
-            cause = "Atypical / dysplastic nevus with architectural irregularity"
-        else:
-            cause = "Dermatoscope peripheral vignette artifact"
-
         worst_fp_list.append({
             "rank": rank, "image_id": row["image_id"], "score": float(row["score"]),
             "threshold": DEFAULT_THRESHOLD, "dx_7class": row["dx_7class"],
             "age": row["age"], "sex": row["sex"], "localization": row["localization"],
-            "failure_cause": cause, "overlay_image": p
+            "overlay_image": p
         })
 
     error_report = {

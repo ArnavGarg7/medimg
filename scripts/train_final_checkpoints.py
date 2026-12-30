@@ -55,7 +55,7 @@ def train_classifier():
         print(f"  Ep {ep+1} Val AUROC: {v_auc:.4f}")
         if v_auc > best_val_auc:
             best_val_auc = v_auc
-            best_state = {k: v.cpu() for k, v in model.state_dict().items()}
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
     ckpt_path = os.path.join(CKPT_DIR, "cls_resnet18.pt")
     torch.save(best_state, ckpt_path)
@@ -109,7 +109,7 @@ def train_segmenter():
         print(f"  Ep {ep+1} Val Dice: {mean_d:.4f}")
         if mean_d > best_val_dice:
             best_val_dice = mean_d
-            best_state = {k: v.cpu() for k, v in model.state_dict().items()}
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
     ckpt_path = os.path.join(CKPT_DIR, "seg_resnetunet.pt")
     torch.save(best_state, ckpt_path)

@@ -2,11 +2,12 @@ build/
 out/
 data/
 runs/
+_backup/
 __pycache__/
+.venv/
 *.pt
 *.onnx
 *.egg-info/
 .pytest_cache/
 tmp_*
-
 ~$*

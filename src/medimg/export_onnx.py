@@ -1,4 +1,4 @@
-"""Export trained classifier / U-Net to ONNX for the C++ application (ONNX Runtime)."""
+"""Export trained classifier / U-Net to ONNX (ONNX Runtime)."""
 import argparse, torch
 from .models import UNet, resnet_classifier
 
