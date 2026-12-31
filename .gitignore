@@ -1,12 +1,17 @@
-build/
-out/
-data/
-runs/
+/web/build/
+/out/
+/data/
+/runs/
 _backup/
+_design/
+Claude outputs/
 __pycache__/
 .venv/
 *.pt
 *.onnx
+web/static/app/
+node_modules/
+.svelte-kit/
 *.egg-info/
 .pytest_cache/
 tmp_*

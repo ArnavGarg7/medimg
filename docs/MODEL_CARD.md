@@ -1,31 +1,33 @@
 # Model card
 
-Numbers live in [RESULTS.md](RESULTS.md), which is generated from saved evaluation files.
+Numbers live in [RESULTS.md](RESULTS.md), which is generated from saved results.
 
-## Models
-
-| Model | Input | Trained on | Parameters |
+| Model | Input | Trained on | Size in the app |
 |---|---|---|---|
-| ResNet-18 classifier, one output | 128 x 128 RGB | 1,820 HAM10000 images | 11.2M |
-| U-Net with ResNet-18 encoder | 128 x 128 RGB | 420 ISIC 2018 Task 1 images | 13.5M |
-| RetinaNet, ResNet-50 FPN | 128 x 128 RGB | The same 420 images | 32.2M |
+| Classifier: EfficientNet-B0, seven diagnoses | Centre square, 288 x 288 | 8,009 HAM10000 images | 8.1 MB |
+| Outline: U-Net with MobileNetV3 encoder | Whole image, 256 x 256 | 1,947 ISIC 2018 Task 1 images | 6.3 MB |
 
-## Intended use
+## Use
 
 Research, teaching and demonstration. Not for diagnosis, screening or deciding whether someone needs care.
 
+## What "malignant" means
+
+Melanoma, basal cell carcinoma, and actinic keratosis / Bowen's disease. The last is pre-cancerous or very early cancer, and counts because it needs treatment.
+
+## Training
+
+- Both start from ImageNet weights. The classifier trains for 16 epochs with class weights, label smoothing and averaged weights.
+- Augmentation includes low light, blur, grain and JPEG compression.
+- The best epoch is chosen on clean and damaged copies of the validation images together.
+- Risk is calibrated, and cutoffs set, on 2,004 development images. Half of those also chose the epoch, so development figures may look slightly too good. The final test does not have this problem.
+
 ## Known limits
 
-- The positive class is melanoma only. Basal cell carcinoma and actinic keratosis / Bowen's disease count as negatives and are often not flagged.
-- The training and test sets hold far more melanoma (43%) than a clinic would see, so real-world flags would be wrong much more often.
-- Images were downloaded as thumbnails and shrunk to 128 px, which loses fine structure.
-- Images are squashed to a square, not cropped or padded.
-- HAM10000 comes mostly from fair-skinned patients in Austria and Australia, and skin tone is not recorded. Performance on darker skin is unknown.
-- There is no check for blank, blurred, dark or non-skin images.
-- Scores are raw sigmoid outputs, not calibrated probabilities.
-- Detection boxes are derived from the outline masks. Almost every test image has one lesion, so detection adds little beyond segmentation, and tiny specks in a few masks also count as boxes.
-- Results come from one dataset, with no external validation.
-
-## Selection
-
-The epoch was chosen by validation AUROC and the threshold on validation data. The test split was scored for all architectures, seeds and ablations, so test results may be slightly optimistic.
+- The classifier sees only the centre square, so it can miss a lesion at the edge.
+- All images come from two clinics' collections and the matching official test set. Results on other cameras and clinics are unknown.
+- Skin tone is not recorded, and most patients were fair-skinned.
+- It was trained on dermoscopy images. Ordinary phone photos should fail the quality check, but that has not been measured.
+- Outlines are tested on 389 held-out images from the same collection as their training images.
+- Lesion measurements come from the outline, have no physical scale, and do not affect the risk.
+- The heatmap shows where the evidence for a diagnosis came from. It does not explain why.

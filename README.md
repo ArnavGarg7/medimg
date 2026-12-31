@@ -1,80 +1,82 @@
 # Medimg
 
-Skin lesion triage from dermoscopy images, with a close look at where the model fails.
+**A skin lesion model that knows when not to trust itself.** It ranks dermoscopy images by risk, runs entirely in the browser, refuses images it can't judge, and shows its own mistakes.
 
-Medimg scores an image for melanoma, outlines the lesion and suggests which images to review first. It is a research prototype trained on public data.
+![The Analyse page: a melanoma outlined, with its risk, image quality checks and similar cases](docs/images/analyse.png)
 
-> **Not a medical device.** It does not diagnose. A "low priority" result does not mean a lesion is benign.
+> **Not a medical device.** It does not diagnose, and "Not flagged" does not mean harmless.
 
 ## Results
 
 <!-- results:start -->
-| Task | Model | Held-out test result | Images |
-|---|---|---|---|
-| Melanoma vs everything else | ResNet-18 | AUROC **0.898** (95% CI 0.869-0.925) | 390 |
-|  | threshold 0.518 | Sensitivity **94.6%** (158/167), specificity **68.6%** (153/223) | 390 |
-| Lesion outline | U-Net, ResNet-18 encoder | Dice **0.899**, IoU **0.828** | 90 |
-| Lesion box | RetinaNet, ResNet-50 FPN | AP50 **0.979**, AP50:95 **0.533** | 90 |
+Final test on 1,512 official ISIC 2018 images (307 malignant), used once:
+
+| Measure | Result | 95% range |
+| --- | --- | --- |
+| Malignant vs benign, AUROC | **0.922** | 0.903 to 0.940 |
+| Cancers flagged or marked uncertain | **94.5%** (290 of 307) | 91.3% to 96.5% |
+| Cancers marked Review first | **80.8%** (248 of 307) | 76.0% to 84.8% |
+| Benign lesions not flagged | **68.5%** (826 of 1,205) | 65.9% to 71.1% |
+| Calibration error | **0.021** |  |
+| Lesion outline, Dice | **0.898** | 389 separate held-out images |
 <!-- results:end -->
 
-Every number here is generated from [`results/`](results) by `scripts/render_results.py`, and the tests fail if they drift apart. Full tables: [docs/RESULTS.md](docs/RESULTS.md).
+Every number is written from [saved results](results/triage) by a script, and the tests fail if they stop matching. Full tables: [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Where it fails
 
-- **It only knows melanoma.** 11 of 18 basal cell carcinomas in the test set were not flagged.
-- **It misses its own target.** The threshold was chosen for 95% sensitivity on validation data; on test data it reached 94.6%, missing 9 of 167 melanomas.
-- **Dark images break it.** At 40% brightness, sensitivity falls to 10.8%.
-- **Blur hides melanoma.** At a 4-pixel blur, sensitivity falls to 64.7%.
-- **It over-flags faces.** Specificity on facial lesions is 35.7% (35 images).
-- **It does not check its input.** A blank image still gets a "low priority" answer.
-- **Scores are not probabilities.** Expected calibration error is 0.14.
+- **It misses cancers.** 17 of 307 cancers in the final test were not flagged. 13 of the 17 were melanomas.
+- **It raises false alarms.** 379 of 1,205 benign lesions were flagged or marked uncertain.
+- **It does worse for younger people.** It missed 7 of 20 cancers in people under 40, though that is a small group.
+- **It over-flags the face, scalp and neck.** Only 47% of benign lesions there were left alone.
+- **It gives up on grainy photos.** With 4% grain, 103 of 195 cancers got "Can't assess". That is safer than a wrong answer, but not useful.
+- **Skin tone is unknown.** The images come mostly from fair-skinned patients, and skin tone is not recorded.
 
 ## How it works
 
-| Step | Method |
-|---|---|
-| Data | 2,600 of 10,015 HAM10000 images: every melanoma plus a random sample of the rest, so melanoma is 43% of the set instead of 11% |
-| Split | Grouped by lesion, with near-duplicates kept together, so no lesion appears in two splits. HAM10000 has no patient IDs, so one patient's different lesions could still be split |
-| Classifier | ImageNet-pretrained ResNet-18, 128 px input, 5 epochs |
-| Outline | U-Net with a ResNet-18 encoder, trained on 420 ISIC 2018 Task 1 images |
-| Threshold | Highest value that keeps 95% sensitivity on the validation split |
-| Explanation | Grad-CAM on the last convolutional block |
+1. **Quality check.** Focus, grain, brightness, a visible lesion, and whether the image resembles dermoscopy. If any fails, the answer is "Can't assess" and no score is shown.
+2. **Outline.** A small U-Net with a MobileNetV3 encoder finds the lesion's edge.
+3. **Score.** An EfficientNet-B0 predicts seven diagnoses. The three malignant ones are combined into one calibrated risk.
+4. **Decision.** Review first, Uncertain, Not flagged, or Can't assess, with a heatmap and the most similar known cases.
+
+Both models total 14 MB and run in a web worker with ONNX Runtime Web. A content security policy stops the page from contacting any other site, so an image can't be sent elsewhere.
+
+### Choices that mattered
+
+- **No leaks.** Photos of the same lesion, and near-duplicates, stay in one split. Training images that nearly match a test image were removed.
+- **One final test.** The official test images were scored once, after every decision was made. The code logs each use.
+- **Fixed before the test, not after.** The first model scored a little higher on clean validation images (AUROC 0.935 against 0.928) but wrongly dismissed 93 of 195 cancers when 4% grain was added. The second learned from damaged photos and, with its final cutoffs, dismisses 2, so it was chosen.
+- **Same pixels in both places.** The browser resizes images the way Pillow does, to within one brightness level, checked by tests against Python output.
 
 `src/medimg/fundamentals/` also has backpropagation, SVD and classic learning rules written from scratch in NumPy, checked against finite differences, LAPACK and PyTorch.
 
-**Evaluation note:** the test split was scored for every architecture, seed and ablation, so it is not a single-use test set. The next version will use a fresh one.
-
 ## Run it
+
+You need Python 3.10+, Node.js 22.17+ and, for training, an NVIDIA GPU. It was trained on a 4 GB laptop card in about an hour.
 
 ```bash
 git clone https://github.com/ArnavGarg7/medimg.git
 cd medimg
-pip install -e ".[all]"
-pytest
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+pip install -e ".[dev]"
+
+python -m medimg.triage all    # download 3 GB, prepare, train, calibrate, export; safe to stop and rerun
+python -m medimg.triage web    # package the model for the app
+
+cd web
+npm install
+npm run dev
 ```
 
-Trained weights are not published yet. Without them, prediction commands stop with an error instead of guessing. To train your own, download the data described in the [dataset card](docs/DATASET_CARD.md), then:
+Tests: `pytest` and, in `web/`, `npm test`. To host it, see [deploy/](deploy).
 
-```bash
-python scripts/train_final_checkpoints.py
-python -m medimg infer --image samples/melanoma_caught_ISIC_0029839.png --out out/demo
-python -m medimg gui
-```
-
-| Command | What it does |
+| Folder | What is in it |
 |---|---|
-| `python -m medimg infer --image X --out DIR` | Score one image and save the overlay and report |
-| `python -m medimg evaluate` | Score the held-out test split |
-| `python -m medimg robustness` | Blur, noise, brightness, compression, resolution and hair tests |
-| `python -m medimg gradcam` | Heatmaps for the worst errors, and subgroup results |
-| `python -m medimg fundamentals all` | NumPy from-scratch demos |
-
-## Next
-
-- Train on all 10,015 images at higher resolution, for malignant vs benign
-- Calibrated scores and a "can't assess" answer for poor or unusual images
-- A new interface that runs the model in the browser, so images never leave the device
+| `src/medimg/triage` | Data, training, calibration, export and the final test |
+| `web` | The SvelteKit app |
+| `results/triage` | Saved results behind every published number |
+| `docs` | [Results](docs/RESULTS.md), [model card](docs/MODEL_CARD.md), [dataset card](docs/DATASET_CARD.md) |
 
 ## Data credit
 
-Tschandl, P., Rosendahl, C. & Kittler, H. *The HAM10000 dataset*. Scientific Data 5, 180161 (2018), [doi:10.1038/sdata.2018.161](https://doi.org/10.1038/sdata.2018.161). Codella, N. et al. *Skin Lesion Analysis Toward Melanoma Detection 2018*, [arXiv:1902.03368](https://arxiv.org/abs/1902.03368). HAM10000 is licensed CC BY-NC 4.0, so this project is for non-commercial use.
+Tschandl, P., Rosendahl, C. & Kittler, H. *The HAM10000 dataset*. Scientific Data 5, 180161 (2018), [doi:10.1038/sdata.2018.161](https://doi.org/10.1038/sdata.2018.161). Codella, N. et al. *Skin Lesion Analysis Toward Melanoma Detection 2018*, [arXiv:1902.03368](https://arxiv.org/abs/1902.03368). HAM10000 is licensed CC BY-NC 4.0, so this project is for non-commercial use. Images shown are resized copies.

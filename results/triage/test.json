@@ -1,0 +1,194 @@
+{
+  "test_set": "ISIC 2018 Task 3 official test images",
+  "images": 1512,
+  "malignant": 307,
+  "model_sha256": "9dedc4d36582b242",
+  "calibration": {
+    "fitted_on": "cal and val splits",
+    "images": 2004,
+    "scale": 1.263793402561683,
+    "shift": -0.6577888888453842,
+    "low": 0.05861699807686299,
+    "high": 0.23085704422627673,
+    "target_sensitivity": 0.95,
+    "target_specificity": 0.9,
+    "ece_before": 0.08551968866271421,
+    "ece_after_same_data": 0.021463752271350608
+  },
+  "malignant_auroc": 0.922418803303283,
+  "malignant_auroc_ci95": [
+    0.9033379590659707,
+    0.9398223570610175
+  ],
+  "melanoma_vs_rest_auroc": 0.9162011416809486,
+  "ece": 0.020921981734405584,
+  "brier": 0.07545875645972411,
+  "balanced_accuracy_7_class": 0.751858098443212,
+  "caught_or_uncertain_sensitivity": {
+    "k": 290,
+    "n": 307,
+    "rate": 0.9446254071661238,
+    "ci95": [
+      0.9131177765089288,
+      0.9651430482970175
+    ]
+  },
+  "review_first_sensitivity": {
+    "k": 248,
+    "n": 307,
+    "rate": 0.8078175895765473,
+    "ci95": [
+      0.7600458669704955,
+      0.8479808578951598
+    ]
+  },
+  "benign_not_flagged": {
+    "k": 826,
+    "n": 1205,
+    "rate": 0.6854771784232365,
+    "ci95": [
+      0.6587056735484454,
+      0.7110698206105909
+    ]
+  },
+  "benign_review_first": {
+    "k": 127,
+    "n": 1205,
+    "rate": 0.1053941908713693,
+    "ci95": [
+      0.08929291105982518,
+      0.12400352083001051
+    ]
+  },
+  "uncertain": {
+    "k": 294,
+    "n": 1512,
+    "rate": 0.19444444444444445,
+    "ci95": [
+      0.17527985669506704,
+      0.21515777214425233
+    ]
+  },
+  "by_diagnosis": {
+    "MEL": {
+      "name": "Melanoma",
+      "malignant": true,
+      "images": 171,
+      "review_first": 124,
+      "uncertain": 34,
+      "not_flagged": 13
+    },
+    "NV": {
+      "name": "Melanocytic nevus",
+      "malignant": false,
+      "images": 909,
+      "review_first": 71,
+      "uncertain": 198,
+      "not_flagged": 640
+    },
+    "BCC": {
+      "name": "Basal cell carcinoma",
+      "malignant": true,
+      "images": 93,
+      "review_first": 85,
+      "uncertain": 4,
+      "not_flagged": 4
+    },
+    "AKIEC": {
+      "name": "Actinic keratosis / Bowen's disease",
+      "malignant": true,
+      "images": 43,
+      "review_first": 39,
+      "uncertain": 4,
+      "not_flagged": 0
+    },
+    "BKL": {
+      "name": "Benign keratosis",
+      "malignant": false,
+      "images": 217,
+      "review_first": 48,
+      "uncertain": 47,
+      "not_flagged": 122
+    },
+    "DF": {
+      "name": "Dermatofibroma",
+      "malignant": false,
+      "images": 44,
+      "review_first": 6,
+      "uncertain": 2,
+      "not_flagged": 36
+    },
+    "VASC": {
+      "name": "Vascular lesion",
+      "malignant": false,
+      "images": 35,
+      "review_first": 2,
+      "uncertain": 5,
+      "not_flagged": 28
+    }
+  },
+  "outline": {
+    "test_set": "held-out ISIC 2018 Task 1 training images",
+    "images": 389,
+    "dice": 0.8975360089182893,
+    "iou": 0.8300651714424406
+  },
+  "splits": {
+    "cal": {
+      "images": 1002,
+      "lesions": 747,
+      "malignant": 195,
+      "by_diagnosis": {
+        "MEL": 111,
+        "NV": 671,
+        "BCC": 51,
+        "AKIEC": 33,
+        "BKL": 109,
+        "DF": 12,
+        "VASC": 15
+      }
+    },
+    "test": {
+      "images": 1512,
+      "lesions": null,
+      "malignant": 307,
+      "by_diagnosis": {
+        "MEL": 171,
+        "NV": 909,
+        "BCC": 93,
+        "AKIEC": 43,
+        "BKL": 217,
+        "DF": 44,
+        "VASC": 35
+      }
+    },
+    "train": {
+      "images": 8009,
+      "lesions": 5974,
+      "malignant": 1564,
+      "by_diagnosis": {
+        "MEL": 891,
+        "NV": 5361,
+        "BCC": 412,
+        "AKIEC": 261,
+        "BKL": 880,
+        "DF": 91,
+        "VASC": 113
+      }
+    },
+    "val": {
+      "images": 1002,
+      "lesions": 748,
+      "malignant": 195,
+      "by_diagnosis": {
+        "MEL": 111,
+        "NV": 671,
+        "BCC": 51,
+        "AKIEC": 33,
+        "BKL": 110,
+        "DF": 12,
+        "VASC": 14
+      }
+    }
+  }
+}

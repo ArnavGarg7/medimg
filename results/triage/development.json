@@ -1,0 +1,407 @@
+{
+  "withheld": {
+    "k": 19,
+    "n": 1002,
+    "rate": 0.018962075848303395,
+    "ci95": [
+      0.01217237725472162,
+      0.029426220377350865
+    ]
+  },
+  "stress": [
+    {
+      "key": "blur",
+      "name": "Blur",
+      "unit": "px",
+      "rows": [
+        {
+          "level": 0,
+          "example": 0.655348934117732,
+          "caught": 185,
+          "withheld": 3,
+          "dismissed": 7,
+          "cancers": 195
+        },
+        {
+          "level": 1,
+          "example": 0.4161565580799695,
+          "caught": 158,
+          "withheld": 24,
+          "dismissed": 13,
+          "cancers": 195
+        },
+        {
+          "level": 2,
+          "example": null,
+          "caught": 36,
+          "withheld": 157,
+          "dismissed": 2,
+          "cancers": 195
+        },
+        {
+          "level": 4,
+          "example": null,
+          "caught": 8,
+          "withheld": 187,
+          "dismissed": 0,
+          "cancers": 195
+        },
+        {
+          "level": 7,
+          "example": null,
+          "caught": 2,
+          "withheld": 193,
+          "dismissed": 0,
+          "cancers": 195
+        }
+      ]
+    },
+    {
+      "key": "darkness",
+      "name": "Darkness",
+      "unit": "% light",
+      "rows": [
+        {
+          "level": 100,
+          "example": 0.655348934117732,
+          "caught": 185,
+          "withheld": 3,
+          "dismissed": 7,
+          "cancers": 195
+        },
+        {
+          "level": 70,
+          "example": 0.7335088418106323,
+          "caught": 146,
+          "withheld": 42,
+          "dismissed": 7,
+          "cancers": 195
+        },
+        {
+          "level": 45,
+          "example": null,
+          "caught": 0,
+          "withheld": 195,
+          "dismissed": 0,
+          "cancers": 195
+        },
+        {
+          "level": 25,
+          "example": null,
+          "caught": 0,
+          "withheld": 195,
+          "dismissed": 0,
+          "cancers": 195
+        },
+        {
+          "level": 10,
+          "example": null,
+          "caught": 0,
+          "withheld": 195,
+          "dismissed": 0,
+          "cancers": 195
+        }
+      ]
+    },
+    {
+      "key": "noise",
+      "name": "Noise",
+      "unit": "%",
+      "rows": [
+        {
+          "level": 0,
+          "example": 0.655348934117732,
+          "caught": 185,
+          "withheld": 3,
+          "dismissed": 7,
+          "cancers": 195
+        },
+        {
+          "level": 4,
+          "example": null,
+          "caught": 90,
+          "withheld": 103,
+          "dismissed": 2,
+          "cancers": 195
+        },
+        {
+          "level": 8,
+          "example": null,
+          "caught": 10,
+          "withheld": 185,
+          "dismissed": 0,
+          "cancers": 195
+        },
+        {
+          "level": 14,
+          "example": null,
+          "caught": 0,
+          "withheld": 195,
+          "dismissed": 0,
+          "cancers": 195
+        },
+        {
+          "level": 22,
+          "example": null,
+          "caught": 0,
+          "withheld": 195,
+          "dismissed": 0,
+          "cancers": 195
+        }
+      ]
+    },
+    {
+      "key": "compression",
+      "name": "Compression",
+      "unit": "quality",
+      "rows": [
+        {
+          "level": 100,
+          "example": 0.655348934117732,
+          "caught": 185,
+          "withheld": 3,
+          "dismissed": 7,
+          "cancers": 195
+        },
+        {
+          "level": 60,
+          "example": 0.5258027596230701,
+          "caught": 176,
+          "withheld": 5,
+          "dismissed": 14,
+          "cancers": 195
+        },
+        {
+          "level": 30,
+          "example": 0.37241150306478116,
+          "caught": 180,
+          "withheld": 9,
+          "dismissed": 6,
+          "cancers": 195
+        },
+        {
+          "level": 15,
+          "example": 0.6900779617176769,
+          "caught": 172,
+          "withheld": 18,
+          "dismissed": 5,
+          "cancers": 195
+        },
+        {
+          "level": 6,
+          "example": 0.11254342778787783,
+          "caught": 142,
+          "withheld": 46,
+          "dismissed": 7,
+          "cancers": 195
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "title": "Age",
+      "rows": [
+        {
+          "name": "Under 40",
+          "caught": {
+            "k": 13,
+            "n": 20,
+            "rate": 0.65,
+            "ci95": [
+              0.43285051021946463,
+              0.8188104521320554
+            ]
+          },
+          "cleared": {
+            "k": 216,
+            "n": 350,
+            "rate": 0.6171428571428571,
+            "ci95": [
+              0.5652070262751557,
+              0.6665350865798617
+            ]
+          }
+        },
+        {
+          "name": "40 to 59",
+          "caught": {
+            "k": 103,
+            "n": 107,
+            "rate": 0.9626168224299065,
+            "ci95": [
+              0.9077981271048194,
+              0.9853683374716573
+            ]
+          },
+          "cleared": {
+            "k": 610,
+            "n": 789,
+            "rate": 0.7731305449936628,
+            "ci95": [
+              0.7426245072024564,
+              0.8009897531996213
+            ]
+          }
+        },
+        {
+          "name": "60 and over",
+          "caught": {
+            "k": 253,
+            "n": 261,
+            "rate": 0.9693486590038314,
+            "ci95": [
+              0.9406927994557589,
+              0.9843884566611049
+            ]
+          },
+          "cleared": {
+            "k": 259,
+            "n": 469,
+            "rate": 0.5522388059701493,
+            "ci95": [
+              0.5069910340875469,
+              0.596637749843478
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Sex",
+      "rows": [
+        {
+          "name": "Female",
+          "caught": {
+            "k": 163,
+            "n": 177,
+            "rate": 0.9209039548022598,
+            "ci95": [
+              0.8716232338084631,
+              0.9523022346678165
+            ]
+          },
+          "cleared": {
+            "k": 518,
+            "n": 776,
+            "rate": 0.6675257731958762,
+            "ci95": [
+              0.6336254239340949,
+              0.6997756154564684
+            ]
+          }
+        },
+        {
+          "name": "Male",
+          "caught": {
+            "k": 208,
+            "n": 213,
+            "rate": 0.9765258215962441,
+            "ci95": [
+              0.9462345682418408,
+              0.9899326616623841
+            ]
+          },
+          "cleared": {
+            "k": 568,
+            "n": 830,
+            "rate": 0.6843373493975904,
+            "ci95": [
+              0.6519294436718318,
+              0.715046730220188
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Body site",
+      "rows": [
+        {
+          "name": "Hands and feet",
+          "caught": {
+            "k": 8,
+            "n": 8,
+            "rate": 1.0,
+            "ci95": [
+              0.6755843804891231,
+              1.0
+            ]
+          },
+          "cleared": {
+            "k": 56,
+            "n": 80,
+            "rate": 0.7,
+            "ci95": [
+              0.5923163971203269,
+              0.789355708373843
+            ]
+          }
+        },
+        {
+          "name": "Head and neck",
+          "caught": {
+            "k": 77,
+            "n": 81,
+            "rate": 0.9506172839506173,
+            "ci95": [
+              0.8797959524607503,
+              0.9806310078983188
+            ]
+          },
+          "cleared": {
+            "k": 64,
+            "n": 136,
+            "rate": 0.47058823529411764,
+            "ci95": [
+              0.3886637521314314,
+              0.5541286644313081
+            ]
+          }
+        },
+        {
+          "name": "Limbs",
+          "caught": {
+            "k": 144,
+            "n": 149,
+            "rate": 0.9664429530201343,
+            "ci95": [
+              0.9238551618356182,
+              0.9855831062798689
+            ]
+          },
+          "cleared": {
+            "k": 364,
+            "n": 506,
+            "rate": 0.7193675889328063,
+            "ci95": [
+              0.6786780361581557,
+              0.7567513207244525
+            ]
+          }
+        },
+        {
+          "name": "Trunk",
+          "caught": {
+            "k": 142,
+            "n": 152,
+            "rate": 0.9342105263157895,
+            "ci95": [
+              0.883138307650452,
+              0.9638755833773609
+            ]
+          },
+          "cleared": {
+            "k": 579,
+            "n": 850,
+            "rate": 0.6811764705882353,
+            "ci95": [
+              0.6490918872697639,
+              0.7116307573050612
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

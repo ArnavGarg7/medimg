@@ -1,1 +1,1 @@
-"""Step 3-6 fundamentals, implemented in NumPy (no autograd) so every computation is explicit and testable."""
+"""Neural network basics in NumPy, without autograd, so every step is visible and tested."""
