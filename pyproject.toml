@@ -3,6 +3,7 @@ name = "medimg"
 version = "1.0.0"
 description = "Skin lesion triage research prototype: in-browser malignancy scoring, outlines and an honest account of where it fails"
 requires-python = ">=3.10"
+license = { file = "LICENSE" }
 dependencies = [
     "numpy>=1.26",
     "Pillow>=10",

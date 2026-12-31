@@ -81,4 +81,8 @@ Tests: `pytest` and, in `web/`, `npm test`. To host it, see [deploy/](deploy).
 
 ## Data credit
 
-Tschandl, P., Rosendahl, C. & Kittler, H. *The HAM10000 dataset*. Scientific Data 5, 180161 (2018), [doi:10.1038/sdata.2018.161](https://doi.org/10.1038/sdata.2018.161). Codella, N. et al. *Skin Lesion Analysis Toward Melanoma Detection 2018*, [arXiv:1902.03368](https://arxiv.org/abs/1902.03368). HAM10000 is licensed CC BY-NC 4.0, so this project is for non-commercial use. Images shown are resized copies.
+Tschandl, P., Rosendahl, C. & Kittler, H. *The HAM10000 dataset*. Scientific Data 5, 180161 (2018), [doi:10.1038/sdata.2018.161](https://doi.org/10.1038/sdata.2018.161). Codella, N. et al. *Skin Lesion Analysis Toward Melanoma Detection 2018*, [arXiv:1902.03368](https://arxiv.org/abs/1902.03368). Images shown are resized copies.
+
+## License
+
+The code is under the [MIT License](LICENSE). That does not cover the skin images or the trained model: HAM10000 is licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so use those for non-commercial purposes only, with credit.
