@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Head from '#lib/components/Head.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Top from '#lib/components/Top.svelte';
 	import Unmeasured from '#lib/components/Unmeasured.svelte';
@@ -14,7 +15,7 @@
 	const level = (v: number, unit: string) => (unit === 'px' ? `${v} px` : unit === '%' ? `${v}%` : unit === '% light' ? `${v}% light` : `Quality ${v}`);
 </script>
 
-<svelte:head><title>Where it fails – Medimg</title><meta name="description" content="The cancers this model misses, how it handles bad photos, and who it works less well for." /></svelte:head>
+<Head title="Where it fails – Medimg" text="The cancers this model misses, how it handles bad photos, and who it works less well for." />
 
 <Top>
 	{#snippet title()}Where it fails{/snippet}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Head from '#lib/components/Head.svelte';
 	import Top from '#lib/components/Top.svelte';
 	import Unmeasured from '#lib/components/Unmeasured.svelte';
 	import { engine } from '#lib/engine/engine.svelte.ts';
@@ -10,7 +11,7 @@
 	const cannot = ['Diagnose cancer, or replace a clinician or a biopsy', 'Clear a lesion: "Not flagged" does not mean harmless', 'Judge ordinary phone photos taken without a dermatoscope', 'Promise equal accuracy for darker skin, which the training data likely lacks'];
 </script>
 
-<svelte:head><title>About the model – Medimg</title><meta name="description" content="What the Medimg model can and can't do, how it was tested, and the data behind it." /></svelte:head>
+<Head title="About the model – Medimg" text="What the Medimg model can and can't do, how it was tested, and the data behind it." />
 <Top>{#snippet title()}About the model{/snippet}{#snippet info()}{#if m}{ARCH[m.model.arch] ?? m.model.arch}, {mb(engine.total)} MB{/if}{/snippet}</Top>
 
 <section class="hero pad"><h2>What this can and can't do</h2><p>Medimg looks at dermoscopy images of skin lesions and suggests which ones a clinician should see first. It checks the image before scoring it, and says so when it can't give a useful answer.</p></section>

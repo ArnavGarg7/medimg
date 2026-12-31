@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Head from '#lib/components/Head.svelte';
 	import Badge from '#lib/components/Badge.svelte';
 	import Drop from '#lib/components/Drop.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -16,7 +17,7 @@
 	onMount(() => { engine.start(); const s = new URLSearchParams(location.search).get('sample'); if (s) engine.info().then(() => { const x = m?.samples.find((k) => k.id === s); if (x) engine.addSample(x); }); });
 </script>
 
-<svelte:head><title>{c ? `${c.name} – Medimg` : 'Analyse – Medimg'}</title><meta name="description" content="Analyse a dermoscopy image in your browser. Nothing is uploaded." /></svelte:head>
+<Head title={c ? `${c.name} – Medimg` : 'Analyse – Medimg'} text="Analyse a dermoscopy image in your browser. Nothing is uploaded." />
 
 <Top>
 	{#snippet title()}{#if c}<span class="mono case">{c.name}</span>{:else}Analyse{/if}{/snippet}

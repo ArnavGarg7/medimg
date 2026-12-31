@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Head from '#lib/components/Head.svelte';
 	import Badge from '#lib/components/Badge.svelte';
 	import Drop from '#lib/components/Drop.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -29,7 +30,7 @@
 	const sel = $derived(engine.active);
 </script>
 
-<svelte:head><title>Queue – Medimg</title><meta name="description" content="Rank several dermoscopy images by urgency, on your own device." /></svelte:head>
+<Head title="Queue – Medimg" text="Rank several dermoscopy images by urgency, on your own device." />
 
 <Top>
 	{#snippet title()}Queue{/snippet}

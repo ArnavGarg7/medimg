@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Head from '#lib/components/Head.svelte';
 	import Badge from '#lib/components/Badge.svelte';
 	import Risk from '#lib/components/Risk.svelte';
 	import Viewer from '#lib/components/Viewer.svelte';
@@ -8,7 +9,7 @@
 	const m = $derived(engine.manifest), s = $derived(m?.samples[0]);
 </script>
 
-<svelte:head><title>Medimg – a lesion model that knows when not to trust itself</title><meta name="description" content="Skin lesion triage that runs in your browser, refuses images it can't judge, and shows its own mistakes. Research prototype." /></svelte:head>
+<Head title="Medimg – a lesion model that knows when not to trust itself" text="Skin lesion triage that runs in your browser, refuses images it can't judge, and shows its own mistakes. Research prototype." />
 
 <div class="page">
 	<header><a class="brand" href={resolve('/')}>Medimg</a><nav aria-label="Main"><a href={resolve('/(app)/analyse')}>Analyse</a><a href={resolve('/(app)/where-it-fails')}>Where it fails</a><a href={resolve('/(app)/about')}>About the model</a></nav></header>
