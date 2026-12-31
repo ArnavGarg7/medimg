@@ -2,6 +2,8 @@
 
 **A skin lesion model that knows when not to trust itself.** It ranks dermoscopy images by risk, runs entirely in the browser, refuses images it can't judge, and shows its own mistakes.
 
+**[Try it live](https://medimg.duckdns.org)**: no sign-up, sample cases included.
+
 ![The Analyse page: a melanoma outlined, with its risk, image quality checks and similar cases](docs/images/analyse.png)
 
 > **Not a medical device.** It does not diagnose, and "Not flagged" does not mean harmless.

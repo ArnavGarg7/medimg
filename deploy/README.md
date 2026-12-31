@@ -8,7 +8,7 @@ The site is static files, so any web server works. This folder runs it in its ow
 4. Add this to the main Caddyfile and reload it:
 
 ```
-medimg-arnav.duckdns.org {
+medimg.duckdns.org {
 	reverse_proxy medimg-web:80
 }
 ```
